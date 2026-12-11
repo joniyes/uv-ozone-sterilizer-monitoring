@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Alat Sterilisasi Air UV &amp; Ozon Otomatis</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-block">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#uvGrad)" />
+              <path d="M18 7C18 7 12 14.2 12 19.2C12 22.6 14.7 25.5 18 25.5C21.3 25.5 24 22.6 24 19.2C24 14.2 18 7 18 7Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+              <circle cx="18" cy="19.5" r="2.3" fill="#FFFFFF" />
+              <path d="M10 12L7.5 10.5M26 12L28.5 10.5M10 24L7.5 25.5M26 24L28.5 25.5" stroke="#BAE6FD" stroke-width="1.6" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="uvGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#0284C7" />
+                  <stop offset="1" stop-color="#06B6D4" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <p class="brand-kicker">SISTEM MONITORING TELEMETRI LAPANGAN</p>
+            <h1 class="brand-title">
+              ALAT STERILISASI AIR DENGAN SINAR ULTRAVIOLET DILENGKAPI INJEKSI OZON DAN PEMBERSIH OTOMATIS
+            </h1>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="connection-pill" id="connectionPill" data-state="loading">
+            <span class="pulse-dot"></span>
+            <span id="connectionText">Menghubungkan...</span>
+          </div>
+
+          <div class="refresh-group">
+            <label for="refreshSelect" class="sr-only">Interval pembaruan otomatis</label>
+            <select id="refreshSelect" class="select-control" title="Interval Auto-Refresh">
+              <option value="10">Auto: 10 dtk</option>
+              <option value="30" selected>Auto: 30 dtk</option>
+              <option value="60">Auto: 60 dtk</option>
+              <option value="0">Manual</option>
+            </select>
+            <span class="countdown-badge" id="countdownBadge" title="Waktu menuju pembaruan berikutnya">30s</span>
+            <button type="button" id="refreshBtn" class="btn-primary">
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M16.5 10A6.5 6.5 0 1 1 14.6 5.4M16.5 3.5V7H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Perbarui</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Error / Info Banner -->
+      <div id="statusBanner" class="status-banner hidden" role="status"></div>
+
+      <!-- Location Switcher & Live Overview -->
+      <section class="location-switcher-grid" id="locationSwitcher" aria-label="Pilih Lokasi Monitoring"></section>
+
+      <!-- Hero Section: Device Image + Live Telemetry -->
+      <section class="hero-grid" aria-label="Status Terakhir Perangkat">
+        <!-- Left: Device Visual & Live Wiper Position Schematic -->
+        <article class="card device-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Visualisasi Unit &amp; Posisi Pembersih</h2>
+              <p class="card-subtitle">Reaktor UV-C, Injeksi Ozon &amp; Penggerak Wiper Otomatis</p>
+            </div>
+            <div class="header-badges">
+              <span class="location-context-chip" id="activeLocationBadge">Lokasi: TPST</span>
+              <span class="source-badge" id="sourceBadge">Status: Data Terbaru</span>
+            </div>
+          </div>
+
+          <div class="device-showcase">
+            <div class="device-photo-wrap">
+              <img
+                src="assets/sterilizer-unit.jpg"
+                alt="Alat Sterilisasi Air Sinar Ultraviolet dengan Injeksi Ozon dan Pembersih Otomatis"
+                class="device-photo"
+              />
+              <div class="photo-caption">
+                <span class="caption-chip">Panel Kontrol LCD</span>
+                <span class="caption-chip">Tabung UV-C &amp; Wiper</span>
+              </div>
+            </div>
+
+            <!-- Live Wiper Schematic synced to Cleaner Location -->
+            <div class="wiper-schematic" aria-label="Indikator posisi pembersih otomatis">
+              <div class="schematic-label">POSISI PEMBERSIH</div>
+              <div class="chamber-diagram" id="chamberDiagram" data-location="BOTTOM">
+                <div class="chamber-top-cap">Motor Penggerak</div>
+                <div class="chamber-zone zone-top" id="zoneTop">TOP</div>
+                <div class="chamber-body">
+                  <div class="uv-tube uv-tube-left"></div>
+                  <div class="uv-tube uv-tube-center"></div>
+                  <div class="uv-tube uv-tube-right"></div>
+                  <div class="guide-rod guide-rod-left"></div>
+                  <div class="guide-rod guide-rod-right"></div>
+                  <div class="wiper-carriage" id="wiperCarriage">
+                    <span class="wiper-arm"></span>
+                    <span class="wiper-tag" id="wiperTag">--</span>
+                  </div>
+                </div>
+                <div class="chamber-zone zone-bottom" id="zoneBottom">BOTTOM</div>
+              </div>
+              <div class="schematic-note" id="schematicNote">Menunggu data posisi...</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right: Latest Reading KPIs -->
+        <div class="kpi-column">
+          <!-- Primary Live Readings from Recent -->
+          <div class="kpi-grid">
+            <article class="card kpi-card kpi-accent-cyan">
+              <div class="kpi-top">
+                <span class="kpi-label">Posisi Pembersih (Cleaner Location)</span>
+                <span class="kpi-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4V20M12 4L8 8M12 4L16 8M12 20L8 16M12 20L16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="location-pill" id="latestLocationPill">--</span>
+              </div>
+              <p class="kpi-meta" id="latestLocationDesc">Memuat status posisi wiper...</p>
+            </article>
+
+            <article class="card kpi-card kpi-accent-indigo">
+              <div class="kpi-top">
+                <span class="kpi-label">Penghitung Pembersihan (Cleaning Counter)</span>
+                <span class="kpi-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M4 12A8 8 0 1 1 6.34 17.66M4 12H8M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-number" id="latestCounter">--</span>
+                <span class="kpi-unit">siklus</span>
+              </div>
+              <p class="kpi-meta" id="latestCounterDesc">Total akumulasi pembersihan otomatis</p>
+            </article>
+
+            <article class="card kpi-card kpi-wide">
+              <div class="kpi-top">
+                <span class="kpi-label">Waktu Pengukuran Terakhir (Timestamp)</span>
+                <span class="freshness-badge" id="freshnessBadge">--</span>
+              </div>
+              <div class="timestamp-row">
+                <span class="kpi-timestamp" id="latestTimestamp">--</span>
+              </div>
+              <p class="kpi-meta" id="latestTimestampRelative">Memuat waktu pengukuran...</p>
+            </article>
+          </div>
+
+          <!-- Operational Summary Card -->
+          <article class="card summary-card">
+            <div class="card-header compact">
+              <h2 class="card-title">Ringkasan Data Lapangan</h2>
+            </div>
+            <div class="mini-stats-grid">
+              <div class="mini-stat">
+                <span class="mini-label">Total Rekaman</span>
+                <strong class="mini-value" id="statTotalRows">--</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Posisi TOP</span>
+                <strong class="mini-value text-sky" id="statTopCount">--</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Posisi BOTTOM</span>
+                <strong class="mini-value text-teal" id="statBottomCount">--</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Interval Rata-Rata</span>
+                <strong class="mini-value" id="statAvgInterval">--</strong>
+              </div>
+            </div>
+            <div class="ratio-bar-wrap" aria-label="Proporsi lokasi pembersih TOP vs BOTTOM">
+              <div class="ratio-bar">
+                <div class="ratio-top" id="ratioTopBar" style="width: 50%"></div>
+                <div class="ratio-bottom" id="ratioBottomBar" style="width: 50%"></div>
+              </div>
+              <div class="ratio-legend">
+                <span><i class="dot dot-top"></i> TOP (<span id="statTopPct">--</span>)</span>
+                <span><i class="dot dot-bottom"></i> BOTTOM (<span id="statBottomPct">--</span>)</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Analytics Section: Chart + Recent Transitions -->
+      <section class="analytics-grid" aria-label="Grafik dan Riwayat Siklus">
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Grafik Cleaning Counter &amp; Posisi Pembersih</h2>
+              <p class="card-subtitle">Tren akumulasi siklus pembersihan otomatis terhadap waktu</p>
+            </div>
+            <div class="range-tabs" role="group" aria-label="Rentang waktu grafik">
+              <button type="button" class="range-btn" data-range="24h">24 Jam</button>
+              <button type="button" class="range-btn" data-range="72h">3 Hari</button>
+              <button type="button" class="range-btn active" data-range="all">Semua</button>
+            </div>
+          </div>
+
+          <div class="chart-legend-bar">
+            <span class="legend-item"><i class="legend-line"></i> Cleaning Counter</span>
+            <span class="legend-item"><i class="dot dot-top"></i> Cleaner: TOP</span>
+            <span class="legend-item"><i class="dot dot-bottom"></i> Cleaner: BOTTOM</span>
+          </div>
+
+          <div class="chart-wrapper">
+            <canvas id="historyChart" height="300"></canvas>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+        </article>
+
+        <article class="card transitions-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Perubahan Siklus Terbaru</h2>
+              <p class="card-subtitle">Momen pergantian counter &amp; posisi wiper</p>
+            </div>
+          </div>
+          <ul class="transition-list" id="transitionList">
+            <li class="transition-empty">Memuat riwayat siklus...</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Temporal Data Continuity Section -->
+      <section class="card continuity-card" aria-label="Temporal Data Continuity">
+        <div class="card-header continuity-header">
+          <div>
+            <h2 class="card-title">Temporal Data Continuity</h2>
+            <p class="card-subtitle">
+              Evaluasi kualitas kontinuitas penerimaan data terhadap jeda upload nominal <strong>10 menit</strong>
+            </p>
+          </div>
+          <div class="continuity-controls">
+            <div class="range-tabs" id="continuityGroupTabs" role="group" aria-label="Pengelompokan periode kontinuitas">
+              <button type="button" class="continuity-tab active" data-group="day">Per Hari (24 Jam)</button>
+              <button type="button" class="continuity-tab" data-group="week">Per Minggu</button>
+              <button type="button" class="continuity-tab" data-group="month">Per Bulan</button>
+            </div>
+            <button type="button" id="exportContinuityCsvBtn" class="btn-secondary">
+              Ekspor Kontinuitas CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="continuity-kpi-grid">
+          <div class="continuity-kpi">
+            <span class="continuity-kpi-label">Rata-rata Interval Antar Data</span>
+            <strong class="continuity-kpi-value" id="contOverallMean">--</strong>
+            <span class="continuity-kpi-meta" id="contOverallMeanMeta">Nominal upload: 10,0 mnt</span>
+          </div>
+          <div class="continuity-kpi">
+            <span class="continuity-kpi-label">Kelengkapan Data (Nominal 10 mnt)</span>
+            <strong class="continuity-kpi-value" id="contOverallCompleteness">--</strong>
+            <span class="continuity-kpi-meta" id="contOverallCompletenessMeta">Aktual vs ekspektasi nominal</span>
+          </div>
+          <div class="continuity-kpi">
+            <span class="continuity-kpi-label">Jumlah Kelompok Data</span>
+            <strong class="continuity-kpi-value" id="contGroupCount">--</strong>
+            <span class="continuity-kpi-meta" id="contGroupCountMeta">Pengelompokan per hari (24 jam)</span>
+          </div>
+          <div class="continuity-kpi">
+            <span class="continuity-kpi-label">Jeda Terlama &amp; Anomali (&gt;15 mnt)</span>
+            <strong class="continuity-kpi-value" id="contMaxGap">--</strong>
+            <span class="continuity-kpi-meta" id="contMaxGapMeta">--</span>
+          </div>
+        </div>
+
+        <div class="continuity-body-grid">
+          <div class="continuity-chart-panel">
+            <div class="chart-legend-bar">
+              <span class="legend-item"><i class="legend-dash"></i> Nominal: 10 mnt</span>
+              <span class="legend-item"><i class="dot dot-excellent"></i> &le; 12 mnt (Sangat Baik)</span>
+              <span class="legend-item"><i class="dot dot-fair"></i> 12–20 mnt (Cukup)</span>
+              <span class="legend-item"><i class="dot dot-poor"></i> &gt; 20 mnt (Kurang)</span>
+            </div>
+            <div class="chart-wrapper continuity-chart-wrapper">
+              <canvas id="continuityChart" height="270"></canvas>
+              <div id="continuityTooltip" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="continuity-table-wrap">
+            <table class="data-table continuity-table">
+              <thead>
+                <tr>
+                  <th>Periode</th>
+                  <th>Data</th>
+                  <th>Rata-rata</th>
+                  <th>Min / Maks</th>
+                  <th>Kelengkapan</th>
+                  <th>Kualitas</th>
+                </tr>
+              </thead>
+              <tbody id="continuityTableBody">
+                <tr>
+                  <td colspan="6" class="table-empty">Menghitung metrik kontinuitas data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Raw Data Table (Sheet1) -->
+      <section class="card table-card" aria-label="Log Data Pengukuran">
+        <div class="card-header table-header">
+          <div>
+            <h2 class="card-title">Log Data Pengukuran</h2>
+            <p class="card-subtitle" id="tableSubtitle">Menampilkan data mentah yang dikirim alat secara periodik</p>
+          </div>
+
+          <div class="table-actions">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7" />
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <input type="search" id="searchInput" placeholder="Cari tanggal, lokasi, counter..." />
+            </div>
+
+            <select id="locationFilter" class="select-control" aria-label="Filter lokasi pembersih">
+              <option value="ALL">Semua Lokasi</option>
+              <option value="TOP">TOP</option>
+              <option value="BOTTOM">BOTTOM</option>
+            </select>
+
+            <select id="sortOrder" class="select-control" aria-label="Urutan data">
+              <option value="desc" selected>Terbaru Dulu</option>
+              <option value="asc">Terlama Dulu</option>
+            </select>
+
+            <button type="button" id="exportCsvBtn" class="btn-secondary">
+              Ekspor CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Cleaner Location</th>
+                <th>Cleaning Counter</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="5" class="table-empty">Memuat data telemetri...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div class="pagination-info" id="paginationInfo">--</div>
+          <div class="pagination-controls">
+            <label for="pageSizeSelect" class="sr-only">Jumlah baris per halaman</label>
+            <select id="pageSizeSelect" class="select-control">
+              <option value="15" selected>15 baris</option>
+              <option value="25">25 baris</option>
+              <option value="50">50 baris</option>
+              <option value="100">100 baris</option>
+            </select>
+            <button type="button" id="prevPageBtn" class="btn-page" disabled>&larr; Sebelumnya</button>
+            <span class="page-indicator" id="pageIndicator">1 / 1</span>
+            <button type="button" id="nextPageBtn" class="btn-page" disabled>Berikutnya &rarr;</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Monitoring Alat Sterilisasi Air UV-C, Injeksi Ozon &amp; Pembersih Otomatis</span>
+      <span id="lastFetchInfo">Sinkronisasi terakhir: --</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
